@@ -1,0 +1,29 @@
+name: Build RF Macro Island
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish self-contained Windows application
+        run: dotnet publish RFMacroIsland.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RFMacroIsland-win-x64
+          path: publish/RFMacroIsland.exe
+          if-no-files-found: error
+      - name: Attach executable to GitHub Release
+        if: github.event_name == 'release'
+        run: gh release upload "${{ github.event.release.tag_name }}" publish/RFMacroIsland.exe --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
